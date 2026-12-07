@@ -7,20 +7,34 @@ https://github.com/user-attachments/assets/74d59f49-266a-497e-b67e-d77e64209026
 ## Config
 
 > [!NOTE]
-> You need yazi 3.x for this plugin to work.
-
-> [!Important]
-> This plugin wraps around the magnificent ["ClipBoard" project](https://github.com/Slackadays/ClipBoard).
-> You need to have it installed on your system. (Make sure that It's on your $PATH)
+> This fork requires macOS and Yazi 26.8.15 or later.
+> It uses the built-in `osascript` command and native file clipboard; `cb` is not required.
+> Files are read back after writing to preserve all items when the process exits.
 
 ## Configuration
 
-Copy or install this plugin and add the following keymap to your `manager.prepend_keymap`:
+Install this fork:
 
-```toml
-on = "<C-y>"
-run = ["plugin system-clipboard"]
+```sh
+ya pkg add Rossettaylm/system-clipboard
 ```
 
-> [!Tip]
-> If you want to use this plugin with yazi's default yanking behaviour you should use `cx.yanked` instead of `tab.selected` in `init.lua` (See [#1487](https://github.com/sxyazi/yazi/issues/1487))
+Add the following keymap:
+
+```toml
+[mgr]
+prepend_keymap = [
+  { on = "<C-y>", run = "plugin system-clipboard", desc = "Copy files to system clipboard" },
+]
+```
+
+The plugin copies selected files, or the hovered file when nothing is selected. It does not change Yazi's internal yank buffer.
+
+## Tests
+
+```sh
+lua tests/test.lua
+python3 -I tests/test_native.py
+```
+
+Native tests use a separate pasteboard and do not change the system clipboard.
