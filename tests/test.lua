@@ -18,11 +18,21 @@ local cases = {
 }
 
 for _, case in ipairs(cases) do
-	local notices, arguments, commands = {}, {}, 0
+	local notices, arguments, commands, cleared = {}, {}, 0, 0
+	local completed = false
 	cx = { active = { selected = case.selected, current = { hovered = case.hovered } } }
 	ya = {
 		sync = function(fn) return fn end,
-		emit = function(name, opts) assert(name == "escape" and opts.visual) end,
+		emit = function(name, opts)
+			assert(name == "escape")
+			if opts.select then
+				assert(completed and not case.failed and not case.spawn_failed)
+				cx.active.selected = {}
+				cleared = cleared + 1
+			else
+				assert(opts.visual)
+			end
+		end,
 		notify = function(notice) notices[#notices + 1] = notice end,
 	}
 	Command = function(name)
@@ -34,12 +44,14 @@ for _, case in ipairs(cases) do
 				return self
 			end,
 			output = function()
+				completed = true
 				if case.spawn_failed then return nil, "spawn failed" end
 				return { status = { success = not case.failed }, stderr = "native write failed" }
 			end,
 		}
 	end
-	assert(loadfile(plugin_path))().entry()
+	local plugin = assert(loadfile(plugin_path))()
+	plugin.entry()
 	assert(#notices == 1, case.name .. ": expected exactly one notification")
 	assert(notices[1].level == (case.level or "info"), case.name)
 	if case.expected then
@@ -53,6 +65,18 @@ for _, case in ipairs(cases) do
 		assert(notices[1].content:find("spawn failed", 1, true))
 	else
 		assert(notices[1].content:find("native write failed", 1, true))
+	end
+	if case.expected then
+		assert(cleared == 1 and #cx.active.selected == 0, case.name .. ": selection was not cleared")
+		notices, arguments = {}, {}
+		completed = false
+		cx.active.current.hovered = file("/tmp/next.txt")
+		plugin.entry()
+		assert(#notices == 1 and notices[1].level == "info")
+		assert(#arguments == 6 and arguments[6] == "/tmp/next.txt", "previous selection leaked into next copy")
+		assert(cleared == 2)
+	else
+		assert(cleared == 0 and cx.active.selected == case.selected, "failure cleared selection")
 	end
 	print("PASS " .. case.name)
 end

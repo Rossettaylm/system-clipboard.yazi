@@ -64,6 +64,7 @@ return {
 			})
 		end
 
+		ya.emit("escape", { select = true })
 		ya.notify({
 			title = "System Clipboard",
 			content = string.format("Successfully copied %d file(s) to system clipboard", #paths),
